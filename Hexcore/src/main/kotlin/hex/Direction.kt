@@ -1,4 +1,4 @@
-package hexcore
+package hex
 
 enum class Direction(val dq: Int, val dr: Int){
     D0(1, 0),
