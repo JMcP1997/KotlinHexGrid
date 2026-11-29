@@ -4,7 +4,7 @@ import hex.FractionalHex
 import kotlin.math.sqrt
 import hex.Hex
 
-class FlatLayout(val size: Float, val origin: Point)
+class FlatLayout(val size: Float, val origin: Point = Point(0f, 0f))
 {
     private val sqrt3 = sqrt(3.0).toFloat()
 
