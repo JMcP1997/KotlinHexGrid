@@ -1,4 +1,4 @@
-package hexcore
+package hex
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
