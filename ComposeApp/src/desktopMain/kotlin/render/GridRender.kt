@@ -1,19 +1,13 @@
-package Render
+package gridrender
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import kotlin.random.Random
 import grid.*
 import layout.*
+import hex.Hex
+
 
 fun Point.toOffset() = Offset(x, y)
 
@@ -29,6 +23,7 @@ fun DrawScope.drawGrid(
     origin: Point,
     squash: Float = 0.55f,
     heightStep: Float = 20f,
+    hovered: Hex? = null,
     lowColor: Color = Color(0xFF8ECAE6),
     highColor: Color = Color(0xFFF4E285)
 ) {
@@ -38,9 +33,13 @@ fun DrawScope.drawGrid(
     grid.entries
         .map { (hex, h) -> Triple(hex, h, layout.hexToPixel(hex)) }
         .sortedBy { it.third.y }                // lower on screen = nearer = drawn later
-        .forEach { (_, h, p) ->
+        .forEach { (hex, h, p) ->
             val t = if (maxHeight == 0) 0f else h / maxHeight.toFloat()
-            val topColor = lerp(lowColor, highColor, t)
+            val baseColor = lerp(lowColor, highColor, t)
+            val topColor =
+                if (hex == hovered)
+                    lerp(baseColor, Color.White, 0.3f)
+                else baseColor
 
             drawHexPrism(
                 center = Point(origin.x + p.x, origin.y + p.y * squash),
@@ -55,23 +54,3 @@ fun DrawScope.drawGrid(
         }
 }
 
-//Test Run
-@Composable
-fun HexGridDemo() {
-    // Built once, not on every recomposition
-    val grid = remember {
-        val random = Random(42)
-        HexGrid<Int>().apply {
-            hexagonShape(4).forEach { this[it] = random.nextInt(0, 4) }
-        }
-    }
-
-    Canvas(Modifier.fillMaxSize()) {
-        drawGrid(
-            grid = grid,
-            hexSize = 40f,
-            origin = Point(size.width / 2, size.height / 2)
-        )
-    }
-
-}

@@ -1,6 +1,6 @@
-package Render
+package gridrender
 
-import Render.drawHexPrism
+import gridrender.drawHexPrism
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -13,6 +13,22 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import layout.Orientation
 import layout.Point
 import layout.hexCorners
+
+class PrismGeometry(val base: List<Offset>, val top: List<Offset>)
+{
+    val sideFaces: List<List<Offset>> =
+        listOf(0 to 1, 1 to 2, 2 to 3).map { (i, j) ->
+            listOf(base[i], base[j], top[j], top[i])
+        }
+}
+
+fun prismGeometry(center: Point, hexSize: Float, height: Float, squash: Float): PrismGeometry {
+    val base = hexCorners(center, hexSize).map {
+        Offset(it.x, center.y + (it.y - center.y) * squash)
+    }
+    val top = base.map { Offset(it.x, it.y - height) }
+    return PrismGeometry(base, top)
+}
 
 private fun facePath(pts: List<Offset>) = Path().apply {
     moveTo(pts[0].x, pts[0].y)
@@ -39,30 +55,19 @@ fun DrawScope.drawHexPrism(
     rightColor: Color,
     outline: Color = Color.Black
 ) {
-    // Base outline, with y squashed toward the center
-    val base = hexCorners(center, hexSize, Orientation.FLAT).map {
-        Offset(it.x, center.y + (it.y - center.y) * squash)
-    }
-    // Top outline: same shape shifted up (screen y points down)
-    val top = base.map { Offset(it.x, it.y - height) }
-
+    val geo = prismGeometry(center, hexSize, height, squash)
     val stroke = Stroke(width = 1.5f)
 
-    // Flat-top corners: 0 = right, 1 = lower right, 2 = lower left, 3 = left.
-    // Visible sides are the edges 0-1 (right), 1-2 (front), 2-3 (left).
-    val sides = listOf(
-        Triple(0, 1, rightColor),
-        Triple(1, 2, frontColor),
-        Triple(2, 3, leftColor)
-    )
-    for ((i, j, color) in sides) {
-        val face = facePath(listOf(base[i], base[j], top[j], top[i]))
-        drawPath(face, color)
-        drawPath(face, outline, style = stroke)
+    val sideColors = listOf(rightColor, frontColor, leftColor)
+    for((face, color) in geo.sideFaces.zip(sideColors))
+    {
+        val path = facePath(face)
+        drawPath(path, color)
+        drawPath(path, outline, style = stroke)
     }
 
     // Top last so it covers the upper edges of the sides
-    val topFace = facePath(top)
+    val topFace = facePath(geo.top)
     drawPath(topFace, topColor)
     drawPath(topFace, outline, style = stroke)
 }

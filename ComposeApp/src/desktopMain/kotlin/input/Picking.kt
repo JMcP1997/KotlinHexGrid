@@ -1,0 +1,55 @@
+package input
+
+import androidx.compose.ui.geometry.Offset
+import hex.Hex
+import layout.FlatLayout
+import layout.Point
+import grid.HexGrid
+import gridrender.prismGeometry
+
+fun pickHex(
+    mouse: Offset,
+    grid: HexGrid<Int>,
+    origin: Point,
+    hexSize: Float,
+    squash: Float,
+    heightStep: Float): Hex? {
+    val layout = FlatLayout(hexSize)
+
+    return grid.entries
+        .map { (hex, h) -> Triple(hex, h, layout.hexToPixel(hex)) }
+        .sortedByDescending { it.third.y }
+        .firstOrNull { (_, h, p) ->
+            val geo = prismGeometry(
+                center = Point(origin.x + p.x, origin.y + p.y * squash),
+                hexSize = hexSize,
+                height = h * heightStep,
+                squash = squash
+            )
+            pointInConvexPolygon(mouse, geo.top) ||
+                geo.sideFaces.any { pointInConvexPolygon(mouse, it) }
+        }
+        ?.first
+}
+
+fun pointInConvexPolygon(p: Offset, poly: List<Offset>): Boolean{
+    var sign = 0
+    for(i in poly.indices)
+    {
+        val a = poly[i]
+        val b = poly[(i + 1) % poly.size]
+        val cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+        val s = when {
+            cross > 0f -> 1
+            cross < 0f -> -1
+            else -> 0
+        }
+        if(s != 0)
+        {
+            if(sign == 0) sign = s
+            else if(s != sign) return false
+        }
+    }
+    return true
+}
+
