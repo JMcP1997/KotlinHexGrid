@@ -5,25 +5,27 @@ import hex.Hex
 import layout.FlatLayout
 import layout.Point
 import grid.HexGrid
+import grid.Tile
 import gridrender.prismGeometry
 
 fun pickHex(
     mouse: Offset,
-    grid: HexGrid<Int>,
+    grid: HexGrid<Tile>,
     origin: Point,
     hexSize: Float,
     squash: Float,
-    heightStep: Float): Hex? {
+    heightStep: Float
+): Hex? {
     val layout = FlatLayout(hexSize)
 
     return grid.entries
-        .map { (hex, h) -> Triple(hex, h, layout.hexToPixel(hex)) }
+        .map { (hex, tile) -> Triple(hex, tile, layout.hexToPixel(hex)) }
         .sortedByDescending { it.third.y }
-        .firstOrNull { (_, h, p) ->
+        .firstOrNull { (_, tile, p) ->
             val geo = prismGeometry(
                 center = Point(origin.x + p.x, origin.y + p.y * squash),
                 hexSize = hexSize,
-                height = h * heightStep,
+                height =  tile.height * heightStep,
                 squash = squash
             )
             pointInConvexPolygon(mouse, geo.top) ||

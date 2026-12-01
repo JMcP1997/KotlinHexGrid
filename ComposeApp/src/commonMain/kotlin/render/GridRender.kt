@@ -17,39 +17,41 @@ fun Point.toOffset() = Offset(x, y)
  *
  * @param origin screen position of hex (0, 0)'s base center
  */
+
+fun terrainColor(terrain: Terrain): Color = when(terrain)
+{
+    Terrain.GRASS -> Color(0xFF6BAA5A)
+    Terrain.WATER -> Color(0xFF4A90C2)
+    Terrain.STONE -> Color(0xFF9AA0A6)
+    Terrain.SAND -> Color(0xFFE3CE8A)
+}
+
 fun DrawScope.drawGrid(
-    grid: HexGrid<Int>,
+    grid: HexGrid<Tile>,
     hexSize: Float,
     origin: Point,
     squash: Float = 0.55f,
     heightStep: Float = 20f,
-    hovered: Hex? = null,
-    lowColor: Color = Color(0xFF8ECAE6),
-    highColor: Color = Color(0xFFF4E285)
+    hovered: Hex? = null
 ) {
     val layout = FlatLayout(hexSize)            // origin (0,0); we offset below
-    val maxHeight = grid.entries.values.maxOrNull() ?: 0
 
     grid.entries
-        .map { (hex, h) -> Triple(hex, h, layout.hexToPixel(hex)) }
+        .map { (hex, tile) -> Triple(hex, tile, layout.hexToPixel(hex)) }
         .sortedBy { it.third.y }                // lower on screen = nearer = drawn later
-        .forEach { (hex, h, p) ->
-            val t = if (maxHeight == 0) 0f else h / maxHeight.toFloat()
-            val baseColor = lerp(lowColor, highColor, t)
-            val topColor =
-                if (hex == hovered)
-                    lerp(baseColor, Color.White, 0.3f)
-                else baseColor
+        .forEach { (hex, tile, p) ->
+            val base = terrainColor(tile.terrain)
+            val topColor = if(hex == hovered) lerp(base, Color.White, 0.3f) else base
 
             drawHexPrism(
                 center = Point(origin.x + p.x, origin.y + p.y * squash),
                 hexSize = hexSize,
-                height = h * heightStep,
+                height = tile.height * heightStep,
                 squash = squash,
                 topColor = topColor,
-                leftColor = lerp(topColor, Color.Black, 0.20f),   // light from upper left
-                frontColor = lerp(topColor, Color.Black, 0.35f),
-                rightColor = lerp(topColor, Color.Black, 0.50f)
+                leftColor = lerp(base, Color.Black, 0.20f), // light from upper left
+                frontColor = lerp(base, Color.Black, .35f),
+                rightColor =  lerp(base, Color.Black, .5f)
             )
         }
 }
