@@ -18,9 +18,14 @@ data class Hex(val q: Int, val r: Int)
     fun neighbor(direction: Direction) = Hex(q + direction.dq, r + direction.dr)
     fun neighbors(): List<Hex> = Direction.entries.map { neighbor(it) }
     //Direction.entries is just all the Direction enum values
-        //.map runs the following code once per enum
-    //'it' is the auto name for any single item in a lambda expression
-        //So { neighbor(it) } for a given hex is the neighbor in each direction
+
+    fun rotated(steps: Int): Hex {
+        var h = this
+        repeat(((steps % 6) + 6) % 6) {
+            h = Hex(-h.r, h.q + h.r)
+        }
+        return h
+    }
 
     fun distanceTo(other: Hex): Int {
         val d = this - other

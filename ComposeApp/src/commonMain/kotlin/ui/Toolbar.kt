@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 
 sealed interface Tool {
     data object Height: Tool
@@ -29,7 +31,9 @@ sealed interface Tool {
 fun Toolbar(
     current: Tool,
     onSelect: (Tool) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRotate: (Int) -> Unit = {},
+    onResetView: () -> Unit = {}
 ) {
     Row(
         modifier.padding(8.dp),
@@ -46,6 +50,12 @@ fun Toolbar(
                 swatch = terrainColor(terrain)
             ) { onSelect(Tool.Paint(terrain)) }
         }
+
+        Spacer(Modifier.width(16.dp))
+
+        ToolButton("Rotate Left", false, null) { onRotate(-1)}
+        ToolButton("Rotate Right", false, null) { onRotate(1)}
+        ToolButton("Reset View", false, null) { onResetView()}
     }
 }
 

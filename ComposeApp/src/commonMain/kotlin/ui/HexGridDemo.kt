@@ -12,37 +12,49 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.positionChange
 import gridrender.drawGrid
 import input.pickHex
 import layout.Point
 import state.MapState
+import state.Camera
+import kotlin.math.exp
 
 //Test Run
 @Composable
 fun HexGridDemo() {
-    val hexSize = 40f
+    val baseHexSize = 40f
     val squash = .55F
-    val heightStep = 20f
+    val baseHeightStep = 20f
 
     val map = remember { MapState.random(4) }
+    val camera = remember { Camera()  }
     var tool by remember { mutableStateOf<Tool>(Tool.Height) }
     var mouse by remember { mutableStateOf<Offset?>(null) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val origin = Point(canvasSize.width / 2f, canvasSize.height / 2f)
-    val hovered = mouse?.let { pickHex(it, map.grid, origin, hexSize, squash, heightStep)}
+    fun canvasCenter() = Offset(canvasSize.width / 2f, canvasSize.height / 2f)
+    fun viewOrigin() = Point(canvasCenter().x + camera.pan.x, canvasCenter().y + camera.pan.y)
+    fun viewHexSize() = baseHexSize * camera.zoom
+    fun viewHeightStep() = baseHeightStep * camera.zoom
+
+    val hovered = mouse?.let { pickHex(it, map.grid, viewOrigin(), viewHexSize(), squash, viewHeightStep(), camera.rotation)}
 
     Column(Modifier.fillMaxSize())
     {
         Toolbar(
             current = tool,
             onSelect = { tool = it },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            onRotate = { camera.rotateBy(it) },
+            onResetView = {camera.reset()}
         )
 
 
@@ -55,28 +67,47 @@ fun HexGridDemo() {
                     while (true) {
                         //awaitPointerEvent pauses until the next event, not CPU dangerous
                         val event = awaitPointerEvent()
-                        val position = event.changes.first().position
+                        val change = event.changes.first()
+                        val position = change.position
 
-                        when (event.type) {
-                            PointerEventType.Move,
+                        val panning = event.buttons.isTertiaryPressed ||
+                            (event.buttons.isPrimaryPressed && event.keyboardModifiers.isCtrlPressed)
+
+                        when (event.type){
                             PointerEventType.Enter -> mouse = position
+
+                            PointerEventType.Move -> {
+                                mouse = position
+                                if(panning) camera.panBy(change.positionChange())
+                            }
 
                             PointerEventType.Exit -> mouse = null
 
+                            PointerEventType.Scroll -> {
+                                val factor = exp(-change.scrollDelta.y * .1f)
+                                camera.zoomAt(factor, position, canvasCenter())
+                            }
+
                             PointerEventType.Press -> {
-                                val hex = pickHex(position, map.grid, origin, hexSize, squash, heightStep)
-                                if(hex != null)
+                                if(!panning)
                                 {
-                                    val primary = event.buttons.isPrimaryPressed
-                                    val secondary = event.buttons.isSecondaryPressed
-                                    when(val t = tool)
+                                    val hex = pickHex(
+                                        position, map.grid,
+                                        viewOrigin(), viewHexSize(), squash, viewHeightStep(), camera.rotation
+                                    )
+                                    if (hex != null)
                                     {
-                                        Tool.Height -> {
-                                            if(primary) map.raise(hex)
-                                            else if (secondary) map.lower(hex)
-                                        }
-                                        is Tool.Paint -> {
-                                            if(primary) map.paint(hex, t.terrain)
+                                        val primary = event.buttons.isPrimaryPressed
+                                        val secondary = event.buttons.isSecondaryPressed
+                                        when(val t = tool)
+                                        {
+                                            Tool.Height -> {
+                                                if(primary) map.raise(hex)
+                                                else if (secondary) map.lower(hex)
+                                            }
+                                            is Tool.Paint -> {
+                                                if(primary) map.paint(hex, t.terrain)
+                                            }
                                         }
                                     }
                                 }
@@ -88,11 +119,12 @@ fun HexGridDemo() {
     ) {
         drawGrid(
             grid = map.grid,
-            hexSize = hexSize,
-            origin = origin,
+            hexSize = viewHexSize(),
+            origin = viewOrigin(),
             squash = squash,
-            heightStep = heightStep,
-            hovered = hovered
+            heightStep = viewHeightStep(),
+            hovered = hovered,
+            rotation = camera.rotation
         )
     }
 }}

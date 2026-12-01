@@ -32,12 +32,13 @@ fun DrawScope.drawGrid(
     origin: Point,
     squash: Float = 0.55f,
     heightStep: Float = 20f,
-    hovered: Hex? = null
+    hovered: Hex? = null,
+    rotation: Int = 0
 ) {
     val layout = FlatLayout(hexSize)            // origin (0,0); we offset below
 
     grid.entries
-        .map { (hex, tile) -> Triple(hex, tile, layout.hexToPixel(hex)) }
+        .map { (hex, tile) -> Triple(hex, tile, layout.hexToPixel(hex.rotated(rotation))) }
         .sortedBy { it.third.y }                // lower on screen = nearer = drawn later
         .forEach { (hex, tile, p) ->
             val base = terrainColor(tile.terrain)

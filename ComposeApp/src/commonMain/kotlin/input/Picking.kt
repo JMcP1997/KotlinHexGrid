@@ -14,12 +14,13 @@ fun pickHex(
     origin: Point,
     hexSize: Float,
     squash: Float,
-    heightStep: Float
+    heightStep: Float,
+    rotation: Int = 0
 ): Hex? {
     val layout = FlatLayout(hexSize)
 
     return grid.entries
-        .map { (hex, tile) -> Triple(hex, tile, layout.hexToPixel(hex)) }
+        .map { (hex, tile) -> Triple(hex, tile, layout.hexToPixel(hex.rotated(rotation))) }
         .sortedByDescending { it.third.y }
         .firstOrNull { (_, tile, p) ->
             val geo = prismGeometry(
