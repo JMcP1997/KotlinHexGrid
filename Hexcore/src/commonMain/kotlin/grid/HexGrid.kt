@@ -15,4 +15,6 @@ class HexGrid<T> {
     val entries: Map<Hex, T> get() = cells
 
     fun neighborsOf(h: Hex) = h.neighbors().filter { it in cells }
+    fun maxDistanceFrom(center: Hex): Int =
+        cells.keys.maxOfOrNull { it.distanceTo(center) } ?: 0
 }

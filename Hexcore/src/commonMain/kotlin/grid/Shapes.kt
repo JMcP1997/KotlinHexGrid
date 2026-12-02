@@ -4,7 +4,7 @@ import hex.*
 
 fun hexagonShape(radius: Int): List<Hex> = buildList {
     for (q in -radius..radius)
-        for(r in maxOf(-radius, -q - radius)..minOf(radius, -q - radius))
+        for(r in maxOf(-radius, -q - radius)..minOf(radius, -q + radius))
             add(Hex(q, r))
 }
 

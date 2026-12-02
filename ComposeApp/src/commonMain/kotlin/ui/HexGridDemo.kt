@@ -1,6 +1,7 @@
 package ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -20,6 +22,9 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import grid.hexagonShape
 import gridrender.drawGrid
 import input.pickHex
 import layout.Point
@@ -36,9 +41,11 @@ fun HexGridDemo() {
 
     val map = remember { MapState.random(4) }
     val camera = remember { Camera()  }
+    val clipboard = LocalClipboardManager.current
     var tool by remember { mutableStateOf<Tool>(Tool.Height) }
     var mouse by remember { mutableStateOf<Offset?>(null) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var status by remember { mutableStateOf<String?>(null) }
 
     fun canvasCenter() = Offset(canvasSize.width / 2f, canvasSize.height / 2f)
     fun viewOrigin() = Point(canvasCenter().x + camera.pan.x, canvasCenter().y + camera.pan.y)
@@ -47,22 +54,14 @@ fun HexGridDemo() {
 
     val hovered = mouse?.let { pickHex(it, map.grid, viewOrigin(), viewHexSize(), squash, viewHeightStep(), camera.rotation)}
 
-    Column(Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize())
     {
-        Toolbar(
-            current = tool,
-            onSelect = { tool = it },
-            modifier = Modifier.fillMaxWidth(),
-            onRotate = { camera.rotateBy(it) },
-            onResetView = {camera.reset()}
-        )
-
 
     Canvas(
         Modifier
             .fillMaxSize()
             .onSizeChanged { canvasSize = it }
-            .pointerInput(canvasSize) {
+            .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
                         //awaitPointerEvent pauses until the next event, not CPU dangerous
@@ -127,4 +126,42 @@ fun HexGridDemo() {
             rotation = camera.rotation
         )
     }
+
+        ToolPalette(
+            current = tool,
+            onSelect = { tool = it },
+            modifier = Modifier.align(Alignment.TopStart)
+        )
+
+        CameraControls(
+            onRotate = { camera.rotateBy(it) },
+            onResetView = { camera.reset() },
+            modifier = Modifier.align(Alignment.TopEnd)
+        )
+
+        CodeControls(
+            onCopyCode = {
+                clipboard.setText(AnnotatedString(map.toCode()))
+                status = "Map Code Copied"
+            },
+            onPasteCode = {
+                val text = clipboard.getText()?.text
+                status = when {
+                    text == null -> "Clipboard is empty"
+                    map.loadCode(text) -> "Map loaded"
+                    else -> "Invalid Map Code"
+                }
+            },
+            status = status,
+            modifier = Modifier.align(Alignment.BottomStart)
+        )
+
+        MapControls(
+            onRandomize = { map.randomize(); status = null },
+            onResetMap = { map.reset(); status = null },
+            radius = map.radius,
+            onSmaller = { map.shrink() },
+            onLarger = { map.grow() },
+            modifier = Modifier.align(Alignment.BottomEnd)
+        )
 }}
