@@ -15,18 +15,19 @@ fun pickHex(
     hexSize: Float,
     squash: Float,
     heightStep: Float,
-    rotation: Int = 0
+    rotation: Int = 0,
+    heightOf: (Hex, Tile) -> Float = { _, tile -> tile.height.toFloat()}
 ): Hex? {
     val layout = FlatLayout(hexSize)
 
     return grid.entries
         .map { (hex, tile) -> Triple(hex, tile, layout.hexToPixel(hex.rotated(rotation))) }
         .sortedByDescending { it.third.y }
-        .firstOrNull { (_, tile, p) ->
+        .firstOrNull { (hex, tile, p) ->
             val geo = prismGeometry(
                 center = Point(origin.x + p.x, origin.y + p.y * squash),
                 hexSize = hexSize,
-                height =  tile.height * heightStep,
+                height =  heightOf(hex, tile) * heightStep,
                 squash = squash
             )
             pointInConvexPolygon(mouse, geo.top) ||

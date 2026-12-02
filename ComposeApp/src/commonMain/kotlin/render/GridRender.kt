@@ -33,7 +33,8 @@ fun DrawScope.drawGrid(
     squash: Float = 0.55f,
     heightStep: Float = 20f,
     hovered: Hex? = null,
-    rotation: Int = 0
+    rotation: Int = 0,
+    heightOf: (Hex, Tile) -> Float = {_, tile -> tile.height.toFloat() }
 ) {
     val layout = FlatLayout(hexSize)            // origin (0,0); we offset below
 
@@ -47,7 +48,7 @@ fun DrawScope.drawGrid(
             drawHexPrism(
                 center = Point(origin.x + p.x, origin.y + p.y * squash),
                 hexSize = hexSize,
-                height = tile.height * heightStep,
+                height = heightOf(hex, tile) * heightStep,
                 squash = squash,
                 topColor = topColor,
                 leftColor = lerp(base, Color.Black, 0.20f), // light from upper left

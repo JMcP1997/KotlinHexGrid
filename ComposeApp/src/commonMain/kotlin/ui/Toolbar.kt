@@ -23,6 +23,7 @@ import gridrender.terrainColor
 
 sealed interface Tool {
     data object Height : Tool
+    data object Lower: Tool
     data class Paint(val terrain: Terrain) : Tool
 }
 
@@ -38,8 +39,11 @@ fun ToolPalette(
         modifier.padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ToolButton("Raise / lower", current == Tool.Height, null) {
+        ToolButton("Raise", current == Tool.Height, null) {
             onSelect(Tool.Height)
+        }
+        ToolButton("Lower", current == Tool.Lower, null) {
+            onSelect(Tool.Lower)
         }
         Terrain.entries.forEach { terrain ->
             ToolButton(

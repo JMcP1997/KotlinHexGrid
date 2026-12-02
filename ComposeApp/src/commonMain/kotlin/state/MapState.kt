@@ -27,6 +27,8 @@ class MapState(initial: HexGrid<Tile>) {
     /** Distance from the center to the farthest tile. Updates after every edit. */
     val radius: Int
         get() = grid.maxDistanceFrom(Hex.ORIGIN)
+    val revision: Int
+        get() = version
 
     fun raise(hex: Hex) = update(hex) { it.raised() }
     fun lower(hex: Hex) = update(hex) { it.lowered() }
