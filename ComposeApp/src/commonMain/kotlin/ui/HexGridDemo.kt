@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import grid.hexagonShape
+import gridrender.drawBackground
 import gridrender.drawGrid
 import input.pickHex
 import layout.Point
@@ -116,6 +117,7 @@ fun HexGridDemo() {
                 }
             }
     ) {
+        drawBackground()
         drawGrid(
             grid = map.grid,
             hexSize = viewHexSize(),
